@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.4.3 — 2026-12-09
 
+- Update the vendored Agent Lanes core to 0.4.3. `vendor/source.json` and `vendor/README.md` now record the upstream commit SHA instead of a tag, which could be moved.
 - On a Node.js older than 24.8.0 the CLI now stops with a short message naming the required and the running version and how to update, instead of a syntax or import error. The entry file `bin/agent-desk.mjs` is a small guard that loads `bin/agent-desk-cli.mjs` after the check.
 - Releases publish from `.github/workflows/publish.yml` on a version tag, using npm trusted publishing (OIDC, no stored token) with a provenance attestation.
 
