@@ -204,6 +204,31 @@ test('scope templates are repository-scoped data and remain available in read-on
   assert.equal((await fetch(`${url}/api/templates?repo=../elsewhere`)).status, 404);
 });
 
+test('Git and filesystem failures reach the browser without local paths', async t => {
+  const logged = [];
+  const { root, url, create, request } = await realFixture(t, { log: message => logged.push(message) });
+  assert.equal((await request('POST', create)).status, 201);
+  // A gitdir pointer to a private location makes Git name that path on stderr.
+  const secret = path.join(root, 'private-location-do-not-expose');
+  await rm(path.join(root, '.git'), { recursive: true, force: true });
+  await writeFile(path.join(root, '.git'), `gitdir: ${secret}\n`);
+  const overview = await (await fetch(`${url}/api/overview`)).text();
+  assert.match(JSON.parse(overview).repositories[0].error, /^Git could not read this repository\./);
+  const handoff = await fetch(`${url}/api/handoff?repo=repo-1&task=fix`);
+  assert.equal(handoff.status, 400);
+  const body = await handoff.text();
+  assert.match(body, /Git could not read this repository/);
+  for (const text of [overview, body]) { assert.equal(text.includes('private-location-do-not-expose'), false); assert.equal(text.includes(root), false); }
+  // The operator still gets the full detail in the server log.
+  assert.ok(logged.length > 0 && logged.every(message => /^Agent Desk: Git \S+ failed:/.test(message)), logged.join('\n'));
+  // A duplicate task is a plain conflict message, not a filesystem error string.
+  const duplicate = await realFixture(t, { log: () => {} });
+  await duplicate.request('POST', duplicate.create);
+  const second = await duplicate.request('POST', duplicate.create);
+  assert.equal(second.status, 409);
+  assert.deepEqual(await second.json(), { error: 'A task with this ID already exists.' });
+});
+
 test('invalid template configuration returns an actionable error without leaking its contents', async t => {
   const { root, url, create, request } = await realFixture(t);
   await writeFile(path.join(root, '.agent-lanes-templates.json'), '{ "private-note-do-not-expose"');

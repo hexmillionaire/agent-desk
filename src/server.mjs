@@ -25,10 +25,21 @@ function fields(value, accepted) {
   for (const key of Object.keys(value)) if (!accepted.includes(key)) throw inputError(`Unsupported field: ${key}`);
   return value;
 }
+// Git stderr and filesystem errors name absolute local paths. They are logged
+// for the person running the server; the browser gets a message without them.
+// Validation errors from this server and the engine are safe and stay as written.
+function publicError(error, log) {
+  const message = String(error?.message ?? 'Request failed.');
+  if (error?.code === 'EEXIST') return 'A task with this ID already exists.';
+  const git = /^Git \S+ failed:/.test(message);
+  if (!git && typeof error?.syscall !== 'string' && typeof error?.path !== 'string') return message;
+  log(`Agent Desk: ${message}`);
+  return git ? 'Git could not read this repository. Details are in the Agent Desk terminal.' : 'A local file operation failed. Details are in the Agent Desk terminal.';
+}
 const taskFields = ['version', 'id', 'goal', 'base', 'allow', 'deny', 'state', 'agent', 'summary', 'next', 'createdAt', 'updatedAt'];
 function publicTask(task) { return Object.fromEntries(taskFields.map(key => [key, task[key]])); }
 
-export function createDesk({ repositories = [], demo = false, readOnly = false } = {}) {
+export function createDesk({ repositories = [], demo = false, readOnly = false, log = message => console.error(message) } = {}) {
   const writable = !demo && !readOnly;
   const token = randomBytes(32).toString('hex');
   // Serialize writes so two UI updates cannot silently overwrite each other.
@@ -55,7 +66,7 @@ export function createDesk({ repositories = [], demo = false, readOnly = false }
           const index = next++;
           const repo = repositories[index];
           try { entries[index] = { id: repo.id, name: repo.name, reports: (await checkAll(repo.path)).map(report => ({ ...report, task: publicTask(report.task) })) }; }
-          catch (error) { entries[index] = { id: repo.id, name: repo.name, reports: [], error: error.message }; }
+          catch (error) { entries[index] = { id: repo.id, name: repo.name, reports: [], error: publicError(error, log) }; }
         }
       }
       // Bound Git process pressure while allowing independent repositories to run.
@@ -130,7 +141,7 @@ export function createDesk({ repositories = [], demo = false, readOnly = false }
     } catch (error) {
       if (error.code === 'TASK_CONFLICT') return send(409, JSON.stringify({ error: 'Task notes changed while you were editing. Review the latest notes before saving.', currentTask: publicTask(error.currentTask) }));
       if (error.code === 'TASK_LOCKED') return send(423, JSON.stringify({ error: 'Task metadata is busy in another process. Try saving again after it finishes.' }));
-      return send(error.code === 'EEXIST' ? 409 : error.status || 400, JSON.stringify({ error: error.message }));
+      return send(error.code === 'EEXIST' ? 409 : error.status || 400, JSON.stringify({ error: publicError(error, log) }));
     }
   });
   server.requestTimeout = 20000;
