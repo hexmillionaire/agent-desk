@@ -10,17 +10,17 @@ Works with task files created by [Agent Lanes](https://github.com/hexmillionaire
 
 ## Install the current release
 
-Requires Node.js 24.8+ and Git. [Version 0.4.3](https://www.npmjs.com/package/@hexmillionaire/agent-desk).
+Requires Node.js 24.8+ and Git. [Version 0.4.4](https://www.npmjs.com/package/@hexmillionaire/agent-desk).
 
 ```sh
-npm install -g @hexmillionaire/agent-desk@0.4.3
+npm install -g @hexmillionaire/agent-desk@0.4.4
 agent-desk --repo /absolute/path/to/project
 ```
 
-For a quick demo, use `npx --yes @hexmillionaire/agent-desk@0.4.3 --demo`. The versioned GitHub release archive remains an alternative:
+For a quick demo, use `npx --yes @hexmillionaire/agent-desk@0.4.4 --demo`. The versioned GitHub release archive remains an alternative:
 
 ```sh
-npm install -g https://github.com/hexmillionaire/agent-desk/releases/download/v0.4.3/hexmillionaire-agent-desk-0.4.3.tgz
+npm install -g https://github.com/hexmillionaire/agent-desk/releases/download/v0.4.4/hexmillionaire-agent-desk-0.4.4.tgz
 ```
 
 Open `http://127.0.0.1:4317`. Use `agent-desk --demo` to try the labeled sample tasks. The [connected quickstart](https://github.com/hexmillionaire/Agent-Lanes/blob/main/docs/QUICKSTART.md) walks through all three tools.

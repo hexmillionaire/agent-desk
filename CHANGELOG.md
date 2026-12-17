@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.4.4 — 2026-12-17
 
 - Security: Git and filesystem failures no longer reach the browser verbatim. Their text names absolute local paths, so the server now logs it to its own terminal and returns a generic message. Validation messages are unchanged, and a duplicate task ID returns "A task with this ID already exists."
 - Add a Dependabot configuration so the pinned GitHub Actions receive update PRs.
